@@ -1,0 +1,22 @@
+import { Routes, Route } from 'react-router-dom';
+import Navbar from './components/Navbar.jsx';
+import MapPage from './pages/MapPage.jsx';
+import NeedDetail from './pages/NeedDetail.jsx';
+
+export default function App() {
+  return (
+    <div className="min-h-screen text-slate-800">
+      <Navbar />
+      <div className="bg-amber-50 border-b border-amber-200 px-4 py-1.5 text-center text-xs text-amber-900">
+        Demo app: all organisations, people and needs are fictional. Verification is a demo label.
+      </div>
+      <main className="mx-auto max-w-6xl px-3 py-4 sm:px-4">
+        <Routes>
+          <Route path="/" element={<MapPage />} />
+          <Route path="/needs/:id" element={<NeedDetail />} />
+          <Route path="*" element={<p className="p-6">Page not found.</p>} />
+        </Routes>
+      </main>
+    </div>
+  );
+}
