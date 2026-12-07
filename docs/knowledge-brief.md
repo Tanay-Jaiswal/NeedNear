@@ -18,7 +18,7 @@ People want to help locally but:
 - **Moderator** (admin, can be you in the demo): approves organisations and reviews flagged needs.
 
 ## 4. What the reference deck does (SocialCause, another team)
-Map of verified organisations with pins coloured by how much of each need is fulfilled, itemised progress bars, contribute (money / goods / volunteer hours), SOS grid, impact points, teams and leaderboard. Good ideas, but: "100% verified" is a claim they cannot prove in a hackathon, points look like they are given on contribution (easy to game), and it has no real intelligence beyond a colour formula.
+Map of verified organisations with pins coloured by how much of each need is fulfilled, itemised progress bars, contribute (money / goods / volunteer hours), SOS grid, impact points, teams and leaderboard. Good ideas, but: "100% verified" is a claim they cannot prove in a short build, points look like they are given on contribution (easy to game), and it has no real intelligence beyond a colour formula.
 
 **We do not copy their name, slogan, layout, colours, screenshots or text.** We use the general category (local needs map) and differentiate on the points below.
 
@@ -78,6 +78,6 @@ Write 25 realistic messy need messages by hand, with the correct structured answ
 6. Close: "Points on proof, not promises" + what is real vs mocked.
 
 ## 13. Open questions (ask Tanay when relevant)
-- Which hackathon, theme, judging criteria, deadline, team size?
+- (Answered Dec 7: not a hackathon, a personal project. No judging criteria or deadline. Team size: solo.)
 - Final product name.
 - Solo or team? Who builds what?
