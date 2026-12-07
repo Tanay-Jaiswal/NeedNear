@@ -1,0 +1,551 @@
+{
+  "today": "2026-12-07",
+  "note": "Hand-written, fictional test messages for AI intake. Expected answers written by hand. today = the date given to the model.",
+  "cases": [
+    {
+      "id": "case-01",
+      "text": "need 20 kambal and 10 kg dal by friday, 35 kids",
+      "expected": {
+        "category": "clothing",
+        "deadline": "2026-12-11",
+        "people_affected": 35,
+        "items": [
+          {
+            "name": "Blankets",
+            "qty": 20,
+            "unit": "pcs",
+            "perishable": false
+          },
+          {
+            "name": "Dal",
+            "qty": 10,
+            "unit": "kg",
+            "perishable": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "case-02",
+      "text": "Urgent: 50 litres milk needed tomorrow morning for 80 children at our shelter",
+      "expected": {
+        "category": "food",
+        "deadline": "2026-12-08",
+        "people_affected": 80,
+        "items": [
+          {
+            "name": "Milk",
+            "qty": 50,
+            "unit": "litres",
+            "perishable": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "case-03",
+      "text": "hamare old age home me 25 log hain, 30 bedsheet aur 10 walker chahiye",
+      "expected": {
+        "category": "clothing",
+        "deadline": null,
+        "people_affected": 25,
+        "items": [
+          {
+            "name": "Bed sheets",
+            "qty": 30,
+            "unit": "pcs",
+            "perishable": false
+          },
+          {
+            "name": "Walkers",
+            "qty": 10,
+            "unit": "pcs",
+            "perishable": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "case-04",
+      "text": "Please send 100 notebooks, 50 pencil boxes for our school before 15 Dec",
+      "expected": {
+        "category": "education",
+        "deadline": "2026-12-15",
+        "people_affected": null,
+        "items": [
+          {
+            "name": "Notebooks",
+            "qty": 100,
+            "unit": "pcs",
+            "perishable": false
+          },
+          {
+            "name": "Pencil boxes",
+            "qty": 50,
+            "unit": "pcs",
+            "perishable": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "case-05",
+      "text": "kal tak 40 kg chawal aur 15 kg daal chahiye, 120 log khana khate hai",
+      "expected": {
+        "category": "food",
+        "deadline": "2026-12-08",
+        "people_affected": 120,
+        "items": [
+          {
+            "name": "Rice",
+            "qty": 40,
+            "unit": "kg",
+            "perishable": false
+          },
+          {
+            "name": "Dal",
+            "qty": 15,
+            "unit": "kg",
+            "perishable": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "case-06",
+      "text": "Need 5 volunteers for 4 hours each on Saturday to pack ration kits",
+      "expected": {
+        "category": "volunteering",
+        "deadline": "2026-12-12",
+        "people_affected": null,
+        "items": [
+          {
+            "name": "Volunteer time",
+            "qty": 20,
+            "unit": "hours",
+            "perishable": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "case-07",
+      "text": "हमें 20 कंबल और 10 किलो दाल चाहिए, 30 बच्चे हैं",
+      "expected": {
+        "category": "clothing",
+        "deadline": null,
+        "people_affected": 30,
+        "items": [
+          {
+            "name": "Blankets",
+            "qty": 20,
+            "unit": "pcs",
+            "perishable": false
+          },
+          {
+            "name": "Dal",
+            "qty": 10,
+            "unit": "kg",
+            "perishable": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "case-08",
+      "text": "sanitary pads 60 packs and soap 60 pcs for women's hostel, 45 residents. by sunday pls",
+      "expected": {
+        "category": "hygiene",
+        "deadline": "2026-12-13",
+        "people_affected": 45,
+        "items": [
+          {
+            "name": "Sanitary pads",
+            "qty": 60,
+            "unit": "packs",
+            "perishable": false
+          },
+          {
+            "name": "Soap",
+            "qty": 60,
+            "unit": "pcs",
+            "perishable": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "case-09",
+      "text": "BP tablets 10 strips, glucose test strips 5 boxes needed asap",
+      "expected": {
+        "category": "medicine",
+        "deadline": null,
+        "people_affected": null,
+        "items": [
+          {
+            "name": "BP tablets",
+            "qty": 10,
+            "unit": "strips",
+            "perishable": true
+          },
+          {
+            "name": "Glucose test strips",
+            "qty": 5,
+            "unit": "boxes",
+            "perishable": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "case-10",
+      "text": "need 3 dozen bananas & 2 trays eggs for kids snacks tmrw",
+      "expected": {
+        "category": "food",
+        "deadline": "2026-12-08",
+        "people_affected": null,
+        "items": [
+          {
+            "name": "Bananas",
+            "qty": 3,
+            "unit": "dozen",
+            "perishable": true
+          },
+          {
+            "name": "Eggs",
+            "qty": 2,
+            "unit": "trays",
+            "perishable": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "case-11",
+      "text": "Looking for maths tutor, 2 hrs every evening this week (Mon-Fri) total 10 hours. 15 students",
+      "expected": {
+        "category": "volunteering",
+        "deadline": "2026-12-11",
+        "people_affected": 15,
+        "items": [
+          {
+            "name": "Tutoring",
+            "qty": 10,
+            "unit": "hours",
+            "perishable": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "case-12",
+      "text": "mosquito nets 45 pcs needed for migrant camp",
+      "expected": {
+        "category": "hygiene",
+        "deadline": null,
+        "people_affected": null,
+        "items": [
+          {
+            "name": "Mosquito nets",
+            "qty": 45,
+            "unit": "pcs",
+            "perishable": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "case-13",
+      "text": "winter aa gaya, 15 sweater aur 15 jodi moze chahiye bacchon ke liye",
+      "expected": {
+        "category": "clothing",
+        "deadline": null,
+        "people_affected": null,
+        "items": [
+          {
+            "name": "Sweaters",
+            "qty": 15,
+            "unit": "pcs",
+            "perishable": false
+          },
+          {
+            "name": "Socks",
+            "qty": 15,
+            "unit": "pairs",
+            "perishable": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "case-14",
+      "text": "We need 200 kg rice, 50 kg sugar and 30 litres oil for flood relief by 10th. 150 families",
+      "expected": {
+        "category": "food",
+        "deadline": "2026-12-10",
+        "people_affected": null,
+        "items": [
+          {
+            "name": "Rice",
+            "qty": 200,
+            "unit": "kg",
+            "perishable": false
+          },
+          {
+            "name": "Sugar",
+            "qty": 50,
+            "unit": "kg",
+            "perishable": false
+          },
+          {
+            "name": "Cooking oil",
+            "qty": 30,
+            "unit": "litres",
+            "perishable": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "case-15",
+      "text": "Required: 12 school bags, 12 water bottles. Deadline 20/12",
+      "expected": {
+        "category": "education",
+        "deadline": "2026-12-20",
+        "people_affected": 12,
+        "items": [
+          {
+            "name": "School bags",
+            "qty": 12,
+            "unit": "pcs",
+            "perishable": false
+          },
+          {
+            "name": "Water bottles",
+            "qty": 12,
+            "unit": "pcs",
+            "perishable": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "case-16",
+      "text": "parso tak 10 doodh ke packet aur 5 bread",
+      "expected": {
+        "category": "food",
+        "deadline": "2026-12-09",
+        "people_affected": null,
+        "items": [
+          {
+            "name": "Milk",
+            "qty": 10,
+            "unit": "packs",
+            "perishable": true
+          },
+          {
+            "name": "Bread",
+            "qty": 5,
+            "unit": "pcs",
+            "perishable": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "case-17",
+      "text": "first aid kits x4, paracetamol 20 strips",
+      "expected": {
+        "category": "medicine",
+        "deadline": null,
+        "people_affected": null,
+        "items": [
+          {
+            "name": "First-aid kits",
+            "qty": 4,
+            "unit": "kits",
+            "perishable": false
+          },
+          {
+            "name": "Paracetamol",
+            "qty": 20,
+            "unit": "strips",
+            "perishable": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "case-18",
+      "text": "Drivers needed! 2 people with bikes, 3 hours on Wednesday to deliver food packets",
+      "expected": {
+        "category": "volunteering",
+        "deadline": "2026-12-09",
+        "people_affected": null,
+        "items": [
+          {
+            "name": "Delivery help",
+            "qty": 6,
+            "unit": "hours",
+            "perishable": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "case-19",
+      "text": "need 25 chappal (size 6-9) for elders, 25 residents",
+      "expected": {
+        "category": "clothing",
+        "deadline": null,
+        "people_affected": 25,
+        "items": [
+          {
+            "name": "Footwear",
+            "qty": 25,
+            "unit": "pairs",
+            "perishable": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "case-20",
+      "text": "Storybooks 40, crayons 20 sets, chart paper 50 sheets for art day on 18 Dec",
+      "expected": {
+        "category": "education",
+        "deadline": "2026-12-18",
+        "people_affected": null,
+        "items": [
+          {
+            "name": "Storybooks",
+            "qty": 40,
+            "unit": "pcs",
+            "perishable": false
+          },
+          {
+            "name": "Crayon sets",
+            "qty": 20,
+            "unit": "sets",
+            "perishable": false
+          },
+          {
+            "name": "Chart paper",
+            "qty": 50,
+            "unit": "sheets",
+            "perishable": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "case-21",
+      "text": "aaj raat ke liye 60 log ka khana - 15 kg atta, 5 kg sabzi",
+      "expected": {
+        "category": "food",
+        "deadline": "2026-12-07",
+        "people_affected": 60,
+        "items": [
+          {
+            "name": "Flour",
+            "qty": 15,
+            "unit": "kg",
+            "perishable": false
+          },
+          {
+            "name": "Vegetables",
+            "qty": 5,
+            "unit": "kg",
+            "perishable": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "case-22",
+      "text": "Toothpaste 30, toothbrush 30, shampoo sachets 100",
+      "expected": {
+        "category": "hygiene",
+        "deadline": null,
+        "people_affected": null,
+        "items": [
+          {
+            "name": "Toothpaste",
+            "qty": 30,
+            "unit": "pcs",
+            "perishable": false
+          },
+          {
+            "name": "Toothbrushes",
+            "qty": 30,
+            "unit": "pcs",
+            "perishable": false
+          },
+          {
+            "name": "Shampoo sachets",
+            "qty": 100,
+            "unit": "pcs",
+            "perishable": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "case-23",
+      "text": "Need 8 blankets ASAP!! someone left us 2 but need 10 total",
+      "expected": {
+        "category": "clothing",
+        "deadline": null,
+        "people_affected": null,
+        "items": [
+          {
+            "name": "Blankets",
+            "qty": 8,
+            "unit": "pcs",
+            "perishable": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "case-24",
+      "text": "Insulin 6 vials, syringes 50 - required within 2 days for 6 diabetic residents",
+      "expected": {
+        "category": "medicine",
+        "deadline": "2026-12-09",
+        "people_affected": 6,
+        "items": [
+          {
+            "name": "Insulin",
+            "qty": 6,
+            "unit": "vials",
+            "perishable": true
+          },
+          {
+            "name": "Syringes",
+            "qty": 50,
+            "unit": "pcs",
+            "perishable": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "case-25",
+      "text": "helpers needed this sunday to paint classroom walls, 4 people x 5 hrs",
+      "expected": {
+        "category": "volunteering",
+        "deadline": "2026-12-13",
+        "people_affected": null,
+        "items": [
+          {
+            "name": "Painting help",
+            "qty": 20,
+            "unit": "hours",
+            "perishable": false
+          }
+        ]
+      }
+    }
+  ]
+}

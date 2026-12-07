@@ -2,7 +2,7 @@
 
 A hyper-local "verified needs" web app: see real, specific needs of nearby organisations on a map, ranked by an explainable urgency score, and pledge exactly what is missing.
 
-**Status: M1, M2 and M5 done; M3 (Supabase backend) written and its security rules tested locally, not yet run against a live Supabase project.** Without Supabase keys the app runs on local fictional data. See `docs/knowledge-brief.md` for the product brief.
+**Status: M1, M2 and M5 done and tested. M3 (Supabase backend) and M4 (AI intake) are written; their logic and security rules are tested locally, but they have not yet been run against a live Supabase project or the real Claude API.** Without Supabase keys the app runs on local fictional data. See `docs/knowledge-brief.md` for the product brief.
 
 ## Run it on your laptop
 
@@ -19,6 +19,24 @@ npm run build      # production build into dist/
 
 The map tiles come from OpenStreetMap, so the map background needs internet.
 Use the round arrow button in the top bar to reset the demo data.
+
+## AI need intake (M4)
+
+On **Post need**, a coordinator can paste a messy message ("need 20 kambal and 10 kg dal by friday, 35 kids") and press **Fill form with AI**. The form fills in with title, category, deadline, people affected and an item list. The coordinator checks and edits it. Nothing is published until they press **Check and publish**, which also runs the duplicate check. AI suggests, the human approves.
+
+- Claude is called only from the Supabase Edge Function `supabase/functions/parse-need`. The API key is a server secret, never in the browser. Only signed-in coordinators can call it.
+- Claude must answer in a fixed JSON shape (structured outputs). The server then validates the reply (`supabase/functions/_shared/intake.js`): it rejects bad shapes, drops items without a quantity, reduces quantities above the category limit (with a warning), and removes any deadline when the message has no time word, so the AI cannot invent one.
+- If anything fails (no backend, AI error, refusal, invalid reply), the page says so and the form still works by hand.
+- Evaluation: 25 hand-written cases in `eval/intake-cases.json`, scored by `eval/run-eval.js`. **It has not been run yet, so there are no accuracy numbers.** See `docs/ai-eval.md`.
+
+Deploy the function (needs the [Supabase CLI](https://supabase.com/docs/guides/cli), run from the repo folder):
+
+```bash
+npx supabase login
+npx supabase link --project-ref <your-project-ref>
+npx supabase secrets set ANTHROPIC_API_KEY=<your key>     # optional: CLAUDE_MODEL=claude-opus-5-5
+npx supabase functions deploy parse-need
+```
 
 ## Duplicate and suspicious-need check (M5)
 
@@ -102,7 +120,9 @@ Example: 12 kg of rice = 3 bundles = 30 points; the same on an SOS need = 60 poi
 | Supabase connection, login, realtime in the app | Implemented, NOT yet tested against a live Supabase project |
 | Live update across windows (local mode) | Implemented, checked in a browser (two tabs) |
 | Duplicate / red-flag check, post-need form, moderator queue | Check unit tested (16 tests); pages checked in a browser (local mode) |
-| AI intake | Not built yet (M4) |
+| AI intake validation (shape checks, clamping, no invented deadline) | Implemented, unit tested (9 tests) |
+| AI intake Edge Function + "Fill form with AI" | Implemented, NOT tested against the real Claude API or a deployed function. The eval pipeline was checked only against a fake local API server. |
+| AI accuracy | Not measured yet (no numbers anywhere) |
 
 ## Project structure
 
@@ -121,4 +141,6 @@ src/components/       Navbar, NeedCard, NeedPin, ItemProgress, UrgencyBadge, Ple
 tests/                Vitest unit tests
 supabase/migrations/  database tables, security rules, functions
 supabase/tests/       security rule tests (SQL)
+supabase/functions/   parse-need Edge Function (Claude) + shared intake rules
+eval/                 25 hand-written intake cases + scoring script
 ```

@@ -119,6 +119,18 @@ export async function createNeed(draft) {
   return { id: need.id, status, reasons: check.reasons };
 }
 
+// Sends a messy message to the parse-need Edge Function (Claude runs on the server).
+export async function parseNeedText(text) {
+  const today = new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD in the user's time zone
+  const { data, error } = await supabase.functions.invoke('parse-need', { body: { text, today } });
+  if (error) {
+    // The function returns { error } with a readable message; try to show it.
+    const detail = await error.context?.json?.().catch(() => null);
+    throw new Error(detail?.error || 'AI intake is not available. Fill the form manually.');
+  }
+  return data; // { need, warnings, model }
+}
+
 export async function listFlaggedNeeds() {
   const rows = unwrap(
     await supabase.from('needs').select(`${NEED_SELECT}, flags(*)`).eq('status', 'flagged').order('created_at'),

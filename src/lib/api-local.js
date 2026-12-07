@@ -165,6 +165,11 @@ export async function createNeed(draft) {
   return { id, status: check.flagged ? 'flagged' : 'open', reasons: check.reasons };
 }
 
+// Local mode has no server, so no AI. The form still works by hand.
+export async function parseNeedText() {
+  throw new Error('AI intake needs the Supabase backend (see README). Fill the form manually for now.');
+}
+
 export async function listFlaggedNeeds() {
   const data = getDb();
   return data.needs

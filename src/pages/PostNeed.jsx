@@ -1,14 +1,16 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Plus, Trash2 } from 'lucide-react';
-import { createNeed, getCategories, listOrganizations } from '../lib/api.js';
+import { Plus, Sparkles, Trash2 } from 'lucide-react';
+import { createNeed, getCategories, listOrganizations, parseNeedText } from '../lib/api.js';
 import { useRole } from '../lib/role.jsx';
 
 const EMPTY_ITEM = { name: '', qty_required: '', unit: 'pcs', perishable: false };
 
-// Coordinator posts a new need by hand. Before it goes live, the duplicate /
-// red-flag check runs (lib/duplicates.js). Flagged needs wait for a moderator.
-// M4 will add "paste a message and let AI fill this form".
+// Coordinator posts a new need. Two ways to fill the form:
+//   1. Paste a messy message and let AI fill it (M4, needs the Supabase backend), then check it.
+//   2. Type it by hand (always works, also the fallback when AI fails).
+// Before it goes live, the duplicate / red-flag check runs (lib/duplicates.js).
+// AI suggests, the human approves: nothing is published until "Check and publish".
 export default function PostNeed() {
   const { role } = useRole();
   const [orgs, setOrgs] = useState([]);
@@ -24,6 +26,9 @@ export default function PostNeed() {
   const [result, setResult] = useState(null);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  const [sourceText, setSourceText] = useState('');
+  const [parsing, setParsing] = useState(false);
+  const [aiNote, setAiNote] = useState(null); // { ok, text, warnings }
 
   useEffect(() => {
     listOrganizations().then(setOrgs);
@@ -36,6 +41,33 @@ export default function PostNeed() {
   const update = (field, value) => setForm({ ...form, [field]: value });
   const updateItem = (index, field, value) =>
     setItems(items.map((item, i) => (i === index ? { ...item, [field]: value } : item)));
+
+  async function handleParse() {
+    setAiNote(null);
+    setParsing(true);
+    try {
+      const { need, warnings } = await parseNeedText(sourceText);
+      setForm({
+        ...form,
+        title: need.title,
+        category: need.category ?? form.category,
+        deadline: need.deadline ?? '',
+        people_affected: need.people_affected ?? '',
+      });
+      setItems(
+        need.items.map((item) => ({
+          name: item.name,
+          qty_required: String(item.qty),
+          unit: item.unit,
+          perishable: item.perishable,
+        })),
+      );
+      setAiNote({ ok: true, text: 'AI filled the form below. Check every field before publishing.', warnings });
+    } catch (err) {
+      setAiNote({ ok: false, text: err.message, warnings: [] });
+    }
+    setParsing(false);
+  }
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -56,6 +88,7 @@ export default function PostNeed() {
         deadline: form.deadline ? new Date(`${form.deadline}T23:59:00`).toISOString() : null,
         people_affected: form.people_affected === '' ? null : Number(form.people_affected),
         items: cleanItems,
+        source_text: sourceText.trim() || null,
       });
       setResult(saved);
     } catch (err) {
@@ -107,6 +140,41 @@ export default function PostNeed() {
     <form onSubmit={handleSubmit} className="mx-auto max-w-2xl rounded-lg border border-slate-200 bg-white p-4">
       <h1 className="text-xl font-bold">Post a need</h1>
       <p className="text-sm text-slate-600">Before publishing, we check for duplicates and red flags.</p>
+
+      <div className="mt-4 rounded-md border border-teal-200 bg-teal-50 p-3">
+        <label htmlFor="source" className="text-sm font-medium">
+          Paste a message (English, Hindi or Hinglish), optional
+        </label>
+        <textarea
+          id="source"
+          rows={3}
+          maxLength={2000}
+          value={sourceText}
+          onChange={(e) => setSourceText(e.target.value)}
+          placeholder="need 20 kambal and 10 kg dal by friday, 35 kids"
+          className="mt-1 w-full rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm"
+        />
+        <button
+          type="button"
+          onClick={handleParse}
+          disabled={parsing || !sourceText.trim()}
+          className="mt-2 inline-flex items-center gap-1 rounded-md bg-teal-700 px-3 py-1.5 text-sm font-semibold text-white hover:bg-teal-800 disabled:opacity-50"
+        >
+          <Sparkles size={16} /> {parsing ? 'Reading…' : 'Fill form with AI'}
+        </button>
+        {aiNote && (
+          <div className={`mt-2 text-sm ${aiNote.ok ? 'text-teal-900' : 'text-red-700'}`} role="status">
+            {aiNote.text}
+            {aiNote.warnings.length > 0 && (
+              <ul className="mt-1 list-disc pl-5 text-orange-800">
+                {aiNote.warnings.map((w) => (
+                  <li key={w}>{w}</li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+      </div>
 
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
         <label className="text-sm font-medium sm:col-span-2">

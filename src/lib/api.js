@@ -22,6 +22,7 @@ export const getNeed = (...args) => impl.getNeed(...args);
 export const listOrganizations = (...args) => impl.listOrganizations(...args);
 export const setOrganizationVerification = (...args) => impl.setOrganizationVerification(...args);
 export const createNeed = (...args) => impl.createNeed(...args);
+export const parseNeedText = (...args) => impl.parseNeedText(...args);
 export const listFlaggedNeeds = (...args) => impl.listFlaggedNeeds(...args);
 export const resolveFlaggedNeed = (...args) => impl.resolveFlaggedNeed(...args);
 export const createPledge = (...args) => impl.createPledge(...args);
