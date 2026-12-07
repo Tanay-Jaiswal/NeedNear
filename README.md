@@ -2,7 +2,7 @@
 
 A hyper-local "verified needs" web app: see real, specific needs of nearby organisations on a map, ranked by an explainable urgency score, and pledge exactly what is missing.
 
-**Status: milestone M1 only** (UI with local seed data, no backend yet). See `docs/knowledge-brief.md` for the product brief.
+**Status: milestones M1 and M2 done** (UI and proof-of-delivery loop on local seed data, no backend yet). See `docs/knowledge-brief.md` for the product brief.
 
 ## Run it on your laptop
 
@@ -30,18 +30,36 @@ Use the round arrow button in the top bar to reset the demo data.
 - Demo role switcher: Helper / Coordinator / Moderator (no login yet).
 - `src/lib/urgency.js` and `src/lib/distance.js` with Vitest tests in `tests/`.
 
-## Real vs mocked (M1)
+## What M2 adds (proof of delivery)
+
+- **Coordinator dashboard** (`/coordinator`, Coordinator role): lists pledges waiting for confirmation, with Confirm received / Reject.
+- Confirming is the only action that moves the green progress bar and gives the helper points. Rejecting gives nothing.
+- A need switches to **fulfilled** automatically when every item is fully confirmed; pledging then stops.
+- **Helper profile** (`/profile`, Helper role): points, confirmed deliveries, and pledges "on the way" listed separately.
+- Over-pledging is blocked: a pledge can be at most required − confirmed − already on the way.
+
+### Points rule (`src/lib/points.js`)
+
+| Help | Points |
+| --- | --- |
+| Goods | 10 per bundle. Bundle = 5 for kg and litres, 10 for sheets, 1 for everything else (pcs, packs, kits...). Partial bundles round up. |
+| Volunteer hours | 50 per hour |
+| SOS need | ×2 |
+
+Example: 12 kg of rice = 3 bundles = 30 points; the same on an SOS need = 60 points.
+
+## Real vs mocked
 
 | Part | Status |
 | --- | --- |
-| Urgency score, distance calculation | Implemented, unit tested |
-| Map, list, filters, detail page, pledge dialog | Implemented, checked manually in a browser |
+| Urgency score, distance, points, pledge limits, auto-fulfil rule | Implemented, unit tested (Vitest) |
+| Map, list, filters, detail page, pledge dialog, coordinator dashboard, profile | Implemented, checked in a browser by a script (not yet a committed end-to-end test) |
 | Data storage | Mock: in-memory seed data saved to browser localStorage (Supabase in M3) |
 | Organisation verification | Mock: "Verification: demo" label only |
-| Login / roles | Mock: role dropdown, no authentication |
+| Login / roles | Mock: role dropdown, no authentication. Any coordinator can act for any organisation. |
 | User location | Mock: fixed point "Vellore city centre (demo location)" |
 | Organisations, people, needs | Fictional seed data (`src/data/seed.js`) |
-| Confirming pledges, points, AI intake, duplicate check | Not built yet (M2, M4, M5) |
+| Supabase backend + live updates, AI intake, duplicate check | Not built yet (M3, M4, M5) |
 
 ## Project structure
 
@@ -49,8 +67,10 @@ Use the round arrow button in the top bar to reset the demo data.
 src/lib/api.js        all data access (M1: localStorage, later: Supabase)
 src/lib/urgency.js    urgency score 0-100 + reasons
 src/lib/distance.js   Haversine distance
+src/lib/points.js     impact points for a confirmed delivery
+src/lib/pledges.js    pledge limits and the "need is fulfilled" rule
 src/data/seed.js      fictional organisations and needs around Vellore
-src/pages/            MapPage, NeedDetail
+src/pages/            MapPage, NeedDetail, CoordinatorDashboard, Profile
 src/components/       Navbar, NeedCard, NeedPin, ItemProgress, UrgencyBadge, PledgeDialog, DemoBadge
 tests/                Vitest unit tests
 ```

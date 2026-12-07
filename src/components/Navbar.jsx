@@ -1,10 +1,21 @@
-import { Link } from 'react-router-dom';
+import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { MapPin, RotateCcw } from 'lucide-react';
 import { ROLES, useRole } from '../lib/role.jsx';
 import { resetDemoData } from '../lib/api.js';
 
 export default function Navbar() {
   const { role, setRole } = useRole();
+  const navigate = useNavigate();
+
+  // Links shown depend on the demo role.
+  const links = [{ to: '/', label: 'Map' }];
+  if (role === 'helper') links.push({ to: '/profile', label: 'My profile' });
+  if (role === 'coordinator') links.push({ to: '/coordinator', label: 'Dashboard' });
+
+  function handleRoleChange(next) {
+    setRole(next);
+    navigate('/');
+  }
 
   async function handleReset() {
     await resetDemoData();
@@ -17,6 +28,20 @@ export default function Navbar() {
         <Link to="/" className="flex items-center gap-1.5 text-lg font-bold text-teal-700">
           <MapPin size={20} aria-hidden="true" /> NeedNear
         </Link>
+        <nav className="flex gap-1 text-sm" aria-label="Main">
+          {links.map((l) => (
+            <NavLink
+              key={l.to}
+              to={l.to}
+              end
+              className={({ isActive }) =>
+                `rounded-md px-2 py-1 ${isActive ? 'bg-teal-50 font-semibold text-teal-800' : 'text-slate-600 hover:bg-slate-100'}`
+              }
+            >
+              {l.label}
+            </NavLink>
+          ))}
+        </nav>
         <div className="flex items-center gap-2 text-sm">
           <label htmlFor="role" className="text-slate-500">
             Demo role
@@ -24,7 +49,7 @@ export default function Navbar() {
           <select
             id="role"
             value={role}
-            onChange={(e) => setRole(e.target.value)}
+            onChange={(e) => handleRoleChange(e.target.value)}
             className="rounded-md border border-slate-300 bg-white px-2 py-1"
           >
             {ROLES.map((r) => (

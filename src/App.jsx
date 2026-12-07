@@ -2,6 +2,8 @@ import { Routes, Route } from 'react-router-dom';
 import Navbar from './components/Navbar.jsx';
 import MapPage from './pages/MapPage.jsx';
 import NeedDetail from './pages/NeedDetail.jsx';
+import CoordinatorDashboard from './pages/CoordinatorDashboard.jsx';
+import Profile from './pages/Profile.jsx';
 
 export default function App() {
   return (
@@ -14,6 +16,8 @@ export default function App() {
         <Routes>
           <Route path="/" element={<MapPage />} />
           <Route path="/needs/:id" element={<NeedDetail />} />
+          <Route path="/coordinator" element={<CoordinatorDashboard />} />
+          <Route path="/profile" element={<Profile />} />
           <Route path="*" element={<p className="p-6">Page not found.</p>} />
         </Routes>
       </main>

@@ -59,6 +59,11 @@ export default function NeedDetail() {
           </h1>
           <UrgencyBadge urgency={need.urgency} />
         </div>
+        {need.status === 'fulfilled' && (
+          <p className="mt-2 rounded bg-green-50 p-2 text-sm font-medium text-green-800">
+            Fulfilled: every item has been confirmed received. Thank you, helpers!
+          </p>
+        )}
         <p className="mt-1 text-sm text-slate-600">
           Deadline: {deadline.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })} ·{' '}
           {need.people_affected} people affected
@@ -91,6 +96,7 @@ export default function NeedDetail() {
               item={item}
               action={
                 role === 'helper' &&
+                need.status === 'open' &&
                 (item.remaining > 0 ? (
                   <button
                     type="button"
@@ -112,7 +118,15 @@ export default function NeedDetail() {
         {role !== 'helper' && (
           <p className="mt-2 rounded bg-slate-50 p-2 text-sm text-slate-600">
             You are viewing as <strong>{role}</strong>. Switch to Helper to pledge.{' '}
-            {role === 'coordinator' && 'Confirming or rejecting pledges comes in the next milestone.'}
+            {role === 'coordinator' && (
+              <>
+                Confirm deliveries on the{' '}
+                <Link to="/coordinator" className="text-teal-700 underline">
+                  coordinator dashboard
+                </Link>
+                .
+              </>
+            )}
             {role === 'moderator' && 'The moderator queue comes in a later milestone.'}
           </p>
         )}

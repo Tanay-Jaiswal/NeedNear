@@ -9,6 +9,12 @@ export const DEMO_LOCATION = { lat: 12.9165, lng: 79.1325, label: 'Vellore city 
 
 export const DEMO_HELPER = { id: 'helper-demo', name: 'Demo Helper' };
 
+// Fictional people. Points start at 0 and only grow when a coordinator confirms a delivery.
+const profiles = [
+  { id: 'helper-demo', name: 'Demo Helper (you)', role: 'helper', points: 0 },
+  { id: 'helper-seed', name: 'Priya S. (fictional helper)', role: 'helper', points: 0 },
+];
+
 export const CATEGORIES = [
   { id: 'food', label: 'Food' },
   { id: 'clothing', label: 'Clothing & bedding' },
@@ -126,7 +132,14 @@ export function buildSeed(now = new Date()) {
     });
   });
 
+  // A need whose items are all already confirmed starts as fulfilled.
+  needRows.forEach((n) => {
+    const items = itemRows.filter((i) => i.need_id === n.id);
+    if (items.every((i) => i.qty_confirmed >= i.qty_required)) n.status = 'fulfilled';
+  });
+
   return {
+    profiles: profiles.map((p) => ({ ...p })),
     organizations: organizations.map((o) => ({ ...o })),
     needs: needRows,
     need_items: itemRows,

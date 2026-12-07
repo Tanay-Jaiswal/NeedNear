@@ -1,5 +1,5 @@
 // ALL data access goes through this file.
-// M1 version: data lives in memory and is saved to the browser's localStorage.
+// Current version: data lives in memory and is saved to the browser's localStorage.
 // In M3 we replace the inside of these functions with Supabase calls,
 // keeping the same function names, so pages and components do not change.
 // Functions return Promises (async) because the Supabase version will be async too.
@@ -7,8 +7,11 @@
 import { buildSeed, DEMO_LOCATION, DEMO_HELPER, CATEGORIES } from '../data/seed.js';
 import { calculateUrgency } from './urgency.js';
 import { haversineKm } from './distance.js';
+import { pointsForDelivery } from './points.js';
+import { remainingGap, validatePledgeQty, isNeedFulfilled } from './pledges.js';
 
-const STORAGE_KEY = 'neednear-demo-db-v1';
+// v2: added profiles and points (M2). Old v1 data is simply ignored.
+const STORAGE_KEY = 'neednear-demo-db-v2';
 
 function loadDb() {
   try {
@@ -51,8 +54,7 @@ function enrichNeed(need, from) {
     .filter((item) => item.need_id === need.id)
     .map((item) => {
       const qty_on_the_way = pendingQty(item.id);
-      const remaining = Math.max(item.qty_required - item.qty_confirmed - qty_on_the_way, 0);
-      return { ...item, qty_on_the_way, remaining };
+      return { ...item, qty_on_the_way, remaining: remainingGap(item, qty_on_the_way) };
     });
   const full = { ...need, org, items };
   return {
@@ -60,6 +62,16 @@ function enrichNeed(need, from) {
     distanceKm: haversineKm(from, org),
     urgency: calculateUrgency(full),
   };
+}
+
+// Joins a pledge with its item, need, organisation and helper (for lists).
+function enrichPledge(pledge) {
+  const data = getDb();
+  const item = data.need_items.find((i) => i.id === pledge.need_item_id);
+  const need = data.needs.find((n) => n.id === item.need_id);
+  const org = data.organizations.find((o) => o.id === need.org_id);
+  const helper = data.profiles.find((p) => p.id === pledge.helper_id);
+  return { ...pledge, item, need, org, helper };
 }
 
 export function getDemoLocation() {
@@ -70,7 +82,9 @@ export function getCategories() {
   return CATEGORIES;
 }
 
-// List open needs, filtered and sorted by urgency (highest first).
+// ---------- Needs ----------
+
+// List needs, filtered and sorted by urgency (highest first).
 export async function listNeeds({ category = 'all', maxKm = null, from = DEMO_LOCATION } = {}) {
   return getDb()
     .needs.filter((n) => n.status === 'open' || n.status === 'fulfilled')
@@ -85,28 +99,34 @@ export async function getNeed(id, from = DEMO_LOCATION) {
   return need ? enrichNeed(need, from) : null;
 }
 
+// ---------- Organisations ----------
+
+export async function listOrganizations() {
+  return getDb().organizations;
+}
+
+// ---------- Pledges ----------
+
 // A helper promises to bring something. This does NOT change qty_confirmed:
-// only the organisation confirming receipt does that (milestone M2).
+// only the organisation confirming receipt does that (confirmPledge below).
 export async function createPledge({ needItemId, qty, helperId = DEMO_HELPER.id }) {
   const data = getDb();
   const item = data.need_items.find((i) => i.id === needItemId);
   if (!item) throw new Error('Item not found');
+  const need = data.needs.find((n) => n.id === item.need_id);
+  if (need.status !== 'open') throw new Error('This need is no longer open');
 
-  const amount = Number(qty);
-  if (!Number.isInteger(amount) || amount <= 0) throw new Error('Enter a whole number above 0');
-
-  const remaining = item.qty_required - item.qty_confirmed - pendingQty(item.id);
-  if (amount > remaining) {
-    throw new Error(`Only ${Math.max(remaining, 0)} ${item.unit} still needed`);
-  }
+  const error = validatePledgeQty(qty, remainingGap(item, pendingQty(item.id)), item.unit);
+  if (error) throw new Error(error);
 
   const pledge = {
     id: `pledge-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
     need_item_id: item.id,
     helper_id: helperId,
-    qty: amount,
+    qty: Number(qty),
     type: item.unit === 'hours' ? 'hours' : 'goods',
     status: 'pledged',
+    points_awarded: 0,
     created_at: new Date().toISOString(),
     confirmed_at: null,
   };
@@ -115,8 +135,71 @@ export async function createPledge({ needItemId, qty, helperId = DEMO_HELPER.id 
   return pledge;
 }
 
-export async function listMyPledges(helperId = DEMO_HELPER.id) {
-  return getDb().pledges.filter((p) => p.helper_id === helperId);
+// Pledges waiting for the organisation to confirm or reject. orgId optional.
+export async function listPendingPledges(orgId = null) {
+  return getDb()
+    .pledges.filter((p) => p.status === 'pledged')
+    .map(enrichPledge)
+    .filter((p) => orgId === null || p.org.id === orgId)
+    .sort((a, b) => a.created_at.localeCompare(b.created_at));
+}
+
+// Coordinator confirms the organisation received the pledge. This is the ONLY
+// place where progress (qty_confirmed) and helper points go up.
+export async function confirmPledge(pledgeId) {
+  const data = getDb();
+  const pledge = data.pledges.find((p) => p.id === pledgeId);
+  if (!pledge || pledge.status !== 'pledged') throw new Error('Pledge is not waiting for confirmation');
+
+  const item = data.need_items.find((i) => i.id === pledge.need_item_id);
+  const need = data.needs.find((n) => n.id === item.need_id);
+
+  item.qty_confirmed += pledge.qty;
+  pledge.status = 'confirmed';
+  pledge.confirmed_at = new Date().toISOString();
+  pledge.points_awarded = pointsForDelivery({
+    type: pledge.type,
+    qty: pledge.qty,
+    unit: item.unit,
+    isSos: need.is_sos,
+  });
+
+  const helper = data.profiles.find((p) => p.id === pledge.helper_id);
+  if (helper) helper.points += pledge.points_awarded;
+
+  // Auto-fulfil the need when every item is fully confirmed.
+  const needItems = data.need_items.filter((i) => i.need_id === need.id);
+  if (isNeedFulfilled(needItems)) need.status = 'fulfilled';
+
+  saveDb(data);
+  return enrichPledge(pledge);
+}
+
+// Coordinator says the help never arrived. No progress, no points.
+export async function rejectPledge(pledgeId) {
+  const data = getDb();
+  const pledge = data.pledges.find((p) => p.id === pledgeId);
+  if (!pledge || pledge.status !== 'pledged') throw new Error('Pledge is not waiting for confirmation');
+  pledge.status = 'rejected';
+  saveDb(data);
+  return enrichPledge(pledge);
+}
+
+// ---------- Profiles ----------
+
+export async function getProfile(helperId = DEMO_HELPER.id) {
+  const data = getDb();
+  const profile = data.profiles.find((p) => p.id === helperId);
+  const pledges = data.pledges
+    .filter((p) => p.helper_id === helperId)
+    .map(enrichPledge)
+    .sort((a, b) => b.created_at.localeCompare(a.created_at));
+  return {
+    ...profile,
+    confirmed: pledges.filter((p) => p.status === 'confirmed'),
+    onTheWay: pledges.filter((p) => p.status === 'pledged'),
+    rejected: pledges.filter((p) => p.status === 'rejected'),
+  };
 }
 
 // Puts the demo back to the original fictional seed data.
