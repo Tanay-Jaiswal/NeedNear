@@ -2,7 +2,51 @@
 
 A hyper-local "verified needs" web app: see real, specific needs of nearby organisations on a map, ranked by an explainable urgency score, and pledge exactly what is missing.
 
-**Status: M1, M2 and M5 done and tested. M3 (Supabase backend) and M4 (AI intake) are written; their logic and security rules are tested locally, but they have not yet been run against a live Supabase project or the real Claude API.** Without Supabase keys the app runs on local fictional data. See `docs/knowledge-brief.md` for the product brief.
+**Status: M1, M2, M5 and M6 done and tested. M3 (Supabase backend) and M4 (AI intake) are written; their logic and security rules are tested locally, but they have not yet been run against a live Supabase project or the real Claude API.** Without Supabase keys the app runs on local fictional data. See `docs/knowledge-brief.md` for the product brief.
+
+## Problem
+
+People want to help locally, but needs are scattered across forwarded messages, often duplicated or out of date. Donations pile up in one place (five people bring rice, nobody brings blankets). Apps that reward pledges get gamed: people pledge, collect points and never deliver.
+
+## What NeedNear does differently
+
+1. **Explainable urgency score (0-100).** Needs are ranked by a simple, visible formula: how much is still missing, deadline, people affected, food or medicine, SOS. Every need shows *why* it is urgent.
+2. **Points on proof, not promises.** A pledge shows as "on the way". Only when the organisation confirms receipt do the progress bar and the helper's points move.
+3. **AI need intake.** A coordinator pastes a messy message (English, Hindi or Hinglish) and AI fills in a structured item list. The coordinator checks it before publishing.
+4. **Duplicate and suspicious-need check.** Rule-based checks send likely duplicates and red flags to a moderator before they go live.
+
+## Screenshots
+
+_Add screenshots here: map with coloured pins, need detail with progress bars, coordinator dashboard, moderator queue._
+
+## Architecture
+
+```mermaid
+flowchart LR
+  B[Browser: React + Vite] -->|api.js| L[(Local mode: localStorage)]
+  B -->|api.js + anon key| S[(Supabase Postgres\nRow Level Security)]
+  B -->|sign in| A[Supabase Auth]
+  S -->|Realtime changes| B
+  B -->|invoke parse-need| F[Edge Function]
+  F -->|API key on server| C[Claude API]
+  F -->|validated JSON| B
+```
+
+- **All data access goes through `src/lib/api.js`.** It uses Supabase when keys are set, otherwise local fictional data, with the same function names.
+- **Rules live in the database:** pledging, confirming and points happen in SQL functions guarded by Row Level Security, so a user cannot skip them from the browser.
+- **Pure logic is separate and unit tested:** `urgency.js`, `distance.js`, `points.js`, `pledges.js`, `duplicates.js` and the intake validator.
+
+## Demo script (3 minutes, local mode)
+
+1. As **Helper**, open the map: pins coloured by urgency, list sorted with reasons.
+2. Open "Blankets for cold nights": 6/30 confirmed, 4 on the way, deadline in 2 days.
+3. Pledge 5 blankets: "on the way" goes up, the green bar does not move.
+4. Switch to **Coordinator**, open Dashboard, confirm the 5 blankets: bar moves to 11/30, score drops, helper gets 50 points (see My profile).
+5. **Post need** with item "kambal" for Banyan Lane Night Shelter: flagged as a likely duplicate.
+6. Switch to **Moderator**, open Review: the reason is shown in plain words. Approve or reject.
+7. Close with the "Real vs mocked" table below.
+
+Tip: open the app in two tabs. Confirming in one tab updates the other without reloading.
 
 ## Run it on your laptop
 
@@ -15,6 +59,9 @@ npm install
 npm run dev        # open the URL it prints, usually http://localhost:5173
 npm test           # runs the Vitest unit tests
 npm run build      # production build into dist/
+
+npx playwright install chromium   # first time only
+npm run test:e2e   # end-to-end demo path in a real browser (local mode)
 ```
 
 The map tiles come from OpenStreetMap, so the map background needs internet.
@@ -110,7 +157,8 @@ Example: 12 kg of rice = 3 bundles = 30 points; the same on an SOS need = 60 poi
 | Part | Status |
 | --- | --- |
 | Urgency score, distance, points, pledge limits, auto-fulfil rule | Implemented, unit tested (Vitest) |
-| Map, list, filters, detail page, pledge dialog, coordinator dashboard, profile | Implemented, checked in a browser by a script (not yet a committed end-to-end test) |
+| Demo path: pledge -> confirm -> progress and points; duplicate -> moderator queue | Implemented, end-to-end tested with Playwright (local mode) |
+| Map, list, filters, detail page, profile, layouts at 360 / 390 / 768 / 1280 px | Implemented, checked in a browser by a script (no horizontal scroll at any width) |
 | Data storage | Mock: in-memory seed data saved to browser localStorage (Supabase in M3) |
 | Organisation verification | Mock: "Verification: demo" label only |
 | Login / roles | Mock: role dropdown, no authentication. Any coordinator can act for any organisation. |
@@ -144,3 +192,22 @@ supabase/tests/       security rule tests (SQL)
 supabase/functions/   parse-need Edge Function (Claude) + shared intake rules
 eval/                 25 hand-written intake cases + scoring script
 ```
+
+## Deploy
+
+1. **Supabase:** follow "Connect Supabase" and "AI need intake" above.
+2. **Vercel:** import the GitHub repo at [vercel.com/new](https://vercel.com/new). Framework preset: Vite. Add the environment variables `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`. `vercel.json` sends every page URL to `index.html`, so links like `/needs/need-1` work after a refresh.
+3. In Supabase **Authentication -> URL Configuration**, set the Site URL to your Vercel URL.
+
+## Limitations
+
+- Payments, KYC and organisation verification are **not real**. "Verification: demo" is only a label a moderator sets.
+- Location is a fixed demo point (Vellore city centre). Distances are straight-line, not road distance.
+- In Supabase mode the duplicate check runs in the browser, so a technical coordinator could skip it.
+- The urgency weights come from the brief and have not been tuned with real users. With these weights, a need that is not SOS and not food or medicine scores at most about 74 (orange).
+- The AI intake has not been measured yet (see `docs/ai-eval.md`).
+- Seed data is small and fictional, so the map and ranking do not show real-world performance.
+
+## Future work
+
+Real verification of organisations, user location from the browser, teams and a leaderboard based on confirmed points only, SOS needs with an expiry time, Hindi UI text, and installing the app as a PWA.
