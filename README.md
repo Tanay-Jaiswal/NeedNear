@@ -199,6 +199,10 @@ eval/                 25 hand-written intake cases + scoring script
 2. **Vercel:** import the GitHub repo at [vercel.com/new](https://vercel.com/new). Framework preset: Vite. Add the environment variables `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`. `vercel.json` sends every page URL to `index.html`, so links like `/needs/need-1` work after a refresh.
 3. In Supabase **Authentication -> URL Configuration**, set the Site URL to your Vercel URL.
 
+### Free public demo on GitHub Pages (local data, no accounts needed)
+
+Repo **Settings -> Pages -> Source: GitHub Actions**. The workflow in `.github/workflows/pages.yml` then builds and publishes the demo at `https://<your-username>.github.io/NeedNear/`. It runs on local fictional data (no Supabase), so it is safe to share. It also runs `npm test` first.
+
 ## Limitations
 
 - Payments, KYC and organisation verification are **not real**. "Verification: demo" is only a label a moderator sets.
