@@ -2,7 +2,7 @@
 
 A hyper-local "verified needs" web app: see real, specific needs of nearby organisations on a map, ranked by an explainable urgency score, and pledge exactly what is missing.
 
-**Status: M1 and M2 done; M3 (Supabase backend) written and its security rules tested locally, not yet run against a live Supabase project.** Without Supabase keys the app runs on local fictional data. See `docs/knowledge-brief.md` for the product brief.
+**Status: M1, M2 and M5 done; M3 (Supabase backend) written and its security rules tested locally, not yet run against a live Supabase project.** Without Supabase keys the app runs on local fictional data. See `docs/knowledge-brief.md` for the product brief.
 
 ## Run it on your laptop
 
@@ -20,6 +20,17 @@ npm run build      # production build into dist/
 The map tiles come from OpenStreetMap, so the map background needs internet.
 Use the round arrow button in the top bar to reset the demo data.
 
+## Duplicate and suspicious-need check (M5)
+
+When a coordinator posts a need (**Post need**), `src/lib/duplicates.js` checks it before it goes live. Rules only, no AI:
+
+- **Likely duplicate** of an open need when all three are true: same organisation or less than 300 m apart; at least 50% of item names match (lower-cased, plurals removed, simple Hinglish synonyms such as kambal = blanket, chawal = rice; "dal" matches "toor dal"); posted within 14 days.
+- **Red flags:** an item quantity above the category limit (food 2000, clothing 500, medicine 500, education 1000, hygiene 1000, volunteering 500); a money-only need from an unverified organisation; a deadline in the past.
+
+Clean needs are published. Flagged needs get status `flagged`, are hidden from the public, and appear in the **Moderator queue** (`/moderator`) with the reasons in plain words. The moderator approves (publish) or rejects (close) them, and can approve or reject organisations (demo verification label only).
+
+Known limitation: in Supabase mode the check runs in the browser, so a coordinator who bypasses the UI could publish without it. Moving it into a database function is future work.
+
 ## Connect Supabase (optional, M3)
 
 Without this the app uses local demo data in your browser. With it, data lives in a real Postgres database, people sign in, and pages update live.
@@ -27,7 +38,8 @@ Without this the app uses local demo data in your browser. With it, data lives i
 1. Create a free project at [supabase.com](https://supabase.com).
 2. In the dashboard open **SQL Editor** and run, in order:
    1. `supabase/migrations/20261207000000_init.sql` (tables, security rules, functions)
-   2. `supabase/seed.sql` (the same fictional organisations and needs)
+   2. `supabase/migrations/20261207010000_flags_for_coordinators.sql`
+   3. `supabase/seed.sql` (the same fictional organisations and needs)
 3. **Authentication → Sign In / Providers → Email**: for a demo you can turn off "Confirm email" so new accounts work at once.
 4. Copy `.env.example` to `.env` and fill in **Project URL** and **anon public key** from **Project Settings → API**. Never use the `service_role` key in the frontend.
 5. `npm run dev`, then create three accounts in the app (for example a helper, `coordinator@example.com`, `moderator@example.com`).
@@ -45,7 +57,7 @@ The browser talks to the database directly, so the database enforces the rules:
 - Only the organisation's coordinator can run `confirm_pledge` / `reject_pledge`. Confirming is the only thing that raises `qty_confirmed` and points.
 - Users can change their own name, but not their role or points. Only moderators change verification status.
 
-These rules are tested by `supabase/tests/rls_test.sql` (36 checks) on a local Postgres with a stand-in for Supabase's auth schema: `PSQL="psql -U postgres" bash supabase/tests/run-local.sh`.
+These rules are tested by `supabase/tests/rls_test.sql` (45 checks) on a local Postgres with a stand-in for Supabase's auth schema: `PSQL="psql -U postgres" bash supabase/tests/run-local.sh`.
 
 ## What M1 includes
 
@@ -89,7 +101,8 @@ Example: 12 kg of rice = 3 bundles = 30 points; the same on an SOS need = 60 poi
 | Database schema + security rules (RLS) | Implemented, tested on local Postgres 16 with a stand-in auth schema |
 | Supabase connection, login, realtime in the app | Implemented, NOT yet tested against a live Supabase project |
 | Live update across windows (local mode) | Implemented, checked in a browser (two tabs) |
-| AI intake, duplicate check | Not built yet (M4, M5) |
+| Duplicate / red-flag check, post-need form, moderator queue | Check unit tested (16 tests); pages checked in a browser (local mode) |
+| AI intake | Not built yet (M4) |
 
 ## Project structure
 
@@ -101,8 +114,9 @@ src/lib/urgency.js    urgency score 0-100 + reasons
 src/lib/distance.js   Haversine distance
 src/lib/points.js     impact points for a confirmed delivery
 src/lib/pledges.js    pledge limits and the "need is fulfilled" rule
+src/lib/duplicates.js duplicate and red-flag check
 src/data/seed.js      fictional organisations and needs around Vellore
-src/pages/            MapPage, NeedDetail, CoordinatorDashboard, Profile, Login
+src/pages/            MapPage, NeedDetail, CoordinatorDashboard, PostNeed, ModeratorQueue, Profile, Login
 src/components/       Navbar, NeedCard, NeedPin, ItemProgress, UrgencyBadge, PledgeDialog, DemoBadge
 tests/                Vitest unit tests
 supabase/migrations/  database tables, security rules, functions

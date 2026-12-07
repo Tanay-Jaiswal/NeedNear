@@ -8,6 +8,7 @@ import { calculateUrgency } from './urgency.js';
 import { haversineKm } from './distance.js';
 import { pointsForDelivery } from './points.js';
 import { remainingGap, validatePledgeQty, isNeedFulfilled } from './pledges.js';
+import { checkNeed } from './duplicates.js';
 
 // v2: added profiles and points (M2). Old v1 data is simply ignored.
 const STORAGE_KEY = 'neednear-demo-db-v2';
@@ -102,6 +103,86 @@ export async function getNeed(id, from = DEMO_LOCATION) {
 
 export async function listOrganizations() {
   return getDb().organizations;
+}
+
+// Moderator approves or rejects an organisation (demo verification only).
+export async function setOrganizationVerification(orgId, status) {
+  const data = getDb();
+  const org = data.organizations.find((o) => o.id === orgId);
+  if (!org) throw new Error('Organisation not found');
+  org.verification_status = status;
+  saveDb(data);
+  return org;
+}
+
+// ---------- Posting needs + moderation ----------
+
+// Coordinator posts a need. The duplicate/red-flag check runs first:
+// clean needs go live ('open'), flagged ones wait in the moderator queue.
+// draft = { org_id, title, category, deadline, people_affected, is_sos, items: [{name, unit, qty_required, perishable}] }
+export async function createNeed(draft) {
+  const data = getDb();
+  data.flags ||= [];
+  const org = data.organizations.find((o) => o.id === draft.org_id);
+  if (!org) throw new Error('Choose an organisation');
+
+  const id = `need-${Date.now()}`;
+  const candidate = { ...draft, id, org, created_at: new Date().toISOString() };
+  const existingNeeds = data.needs.map((n) => ({
+    ...n,
+    org: data.organizations.find((o) => o.id === n.org_id),
+    items: data.need_items.filter((i) => i.need_id === n.id),
+  }));
+  const check = checkNeed(candidate, { existingNeeds, org });
+
+  data.needs.push({
+    id,
+    org_id: draft.org_id,
+    title: draft.title,
+    category: draft.category,
+    deadline: draft.deadline,
+    people_affected: draft.people_affected,
+    is_sos: draft.is_sos,
+    status: check.flagged ? 'flagged' : 'open',
+    source_text: draft.source_text ?? null,
+    created_at: candidate.created_at,
+  });
+  draft.items.forEach((item, index) => {
+    data.need_items.push({
+      id: `${id}-item-${index + 1}`,
+      need_id: id,
+      name: item.name,
+      unit: item.unit,
+      qty_required: item.qty_required,
+      qty_confirmed: 0,
+      perishable: Boolean(item.perishable),
+    });
+  });
+  check.reasons.forEach((reason, index) => {
+    data.flags.push({ id: `flag-${id}-${index}`, need_id: id, reason, details: null, resolved: false, created_at: candidate.created_at });
+  });
+  saveDb(data);
+  return { id, status: check.flagged ? 'flagged' : 'open', reasons: check.reasons };
+}
+
+export async function listFlaggedNeeds() {
+  const data = getDb();
+  return data.needs
+    .filter((n) => n.status === 'flagged')
+    .map((n) => ({
+      ...enrichNeed(n, DEMO_LOCATION),
+      flags: (data.flags || []).filter((f) => f.need_id === n.id && !f.resolved),
+    }));
+}
+
+// Moderator decision: approve -> need goes live, reject -> need is closed.
+export async function resolveFlaggedNeed(needId, approve) {
+  const data = getDb();
+  const need = data.needs.find((n) => n.id === needId);
+  if (!need || need.status !== 'flagged') throw new Error('Need is not waiting for review');
+  need.status = approve ? 'open' : 'closed';
+  (data.flags || []).filter((f) => f.need_id === needId).forEach((f) => (f.resolved = true));
+  saveDb(data);
 }
 
 // ---------- Pledges ----------

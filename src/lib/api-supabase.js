@@ -8,6 +8,7 @@ import { DEMO_LOCATION } from '../data/seed.js';
 import { calculateUrgency } from './urgency.js';
 import { haversineKm } from './distance.js';
 import { remainingGap } from './pledges.js';
+import { checkNeed } from './duplicates.js';
 
 // Supabase returns { data, error }. This turns an error into a normal JS error.
 function unwrap({ data, error }) {
@@ -66,6 +67,68 @@ export async function getNeed(id, from = DEMO_LOCATION) {
 
 export async function listOrganizations() {
   return unwrap(await supabase.from('organizations').select('*').order('name'));
+}
+
+export async function setOrganizationVerification(orgId, status) {
+  return unwrap(
+    await supabase.from('organizations').update({ verification_status: status }).eq('id', orgId).select().single(),
+  );
+}
+
+// ---------- Posting needs + moderation ----------
+
+// NOTE: the duplicate check runs in the browser here. A coordinator with
+// technical skill could skip it; moving it into a database function is future work.
+export async function createNeed(draft) {
+  const org = unwrap(await supabase.from('organizations').select('*').eq('id', draft.org_id).single());
+  const existingNeeds = unwrap(await supabase.from('needs').select(NEED_SELECT).eq('status', 'open'));
+  const created_at = new Date().toISOString();
+  const check = checkNeed({ ...draft, id: null, org, created_at }, { existingNeeds, org });
+  const status = check.flagged ? 'flagged' : 'open';
+
+  const need = unwrap(
+    await supabase
+      .from('needs')
+      .insert({
+        org_id: draft.org_id,
+        title: draft.title,
+        category: draft.category,
+        deadline: draft.deadline,
+        people_affected: draft.people_affected,
+        is_sos: draft.is_sos,
+        status,
+        source_text: draft.source_text ?? null,
+      })
+      .select()
+      .single(),
+  );
+  unwrap(
+    await supabase.from('need_items').insert(
+      draft.items.map((item) => ({
+        need_id: need.id,
+        name: item.name,
+        unit: item.unit,
+        qty_required: item.qty_required,
+        perishable: Boolean(item.perishable),
+      })),
+    ),
+  );
+  if (check.flagged) {
+    unwrap(await supabase.from('flags').insert(check.reasons.map((reason) => ({ need_id: need.id, reason }))));
+  }
+  return { id: need.id, status, reasons: check.reasons };
+}
+
+export async function listFlaggedNeeds() {
+  const rows = unwrap(
+    await supabase.from('needs').select(`${NEED_SELECT}, flags(*)`).eq('status', 'flagged').order('created_at'),
+  );
+  return rows.map((row) => ({ ...enrichNeed(row, DEMO_LOCATION), flags: row.flags.filter((f) => !f.resolved) }));
+}
+
+export async function resolveFlaggedNeed(needId, approve) {
+  unwrap(await supabase.from('needs').update({ status: approve ? 'open' : 'closed' }).eq('id', needId));
+  unwrap(await supabase.from('flags').update({ resolved: true }).eq('need_id', needId));
 }
 
 // ---------- Pledges ----------

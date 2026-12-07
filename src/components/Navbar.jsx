@@ -10,7 +10,11 @@ export default function Navbar() {
   // Links shown depend on the role.
   const links = [{ to: '/', label: 'Map' }];
   if (role === 'helper') links.push({ to: '/profile', label: 'My profile' });
-  if (role === 'coordinator') links.push({ to: '/coordinator', label: 'Dashboard' });
+  if (role === 'coordinator') {
+    links.push({ to: '/coordinator', label: 'Dashboard' });
+    links.push({ to: '/coordinator/new', label: 'Post need' });
+  }
+  if (role === 'moderator') links.push({ to: '/moderator', label: 'Review' });
 
   function handleRoleChange(next) {
     setRole(next);

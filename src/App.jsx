@@ -5,6 +5,8 @@ import NeedDetail from './pages/NeedDetail.jsx';
 import CoordinatorDashboard from './pages/CoordinatorDashboard.jsx';
 import Profile from './pages/Profile.jsx';
 import Login from './pages/Login.jsx';
+import PostNeed from './pages/PostNeed.jsx';
+import ModeratorQueue from './pages/ModeratorQueue.jsx';
 import { USING_SUPABASE } from './lib/api.js';
 
 export default function App() {
@@ -22,6 +24,8 @@ export default function App() {
           <Route path="/coordinator" element={<CoordinatorDashboard />} />
           <Route path="/profile" element={<Profile />} />
           <Route path="/login" element={<Login />} />
+          <Route path="/coordinator/new" element={<PostNeed />} />
+          <Route path="/moderator" element={<ModeratorQueue />} />
           <Route path="*" element={<p className="p-6">Page not found.</p>} />
         </Routes>
       </main>

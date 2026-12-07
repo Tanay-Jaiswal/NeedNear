@@ -137,6 +137,34 @@ select pg_temp.check('moderator can change verification',
 select pg_temp.check('moderator sees all pledges', (select count(*) from pledges) = 4);
 reset role;
 
+-- ===== Flags (M5) =====
+set role authenticated;
+set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select pg_temp.expect_error('helper cannot add flags',
+  $q$insert into flags (need_id, reason) values ('need-1', 'x')$q$, 'row-level security');
+set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+select pg_temp.check('coordinator can post a flagged need for own org',
+  pg_temp.rows_changed($q$insert into needs (id, org_id, title, category, status) values ('need-new', 'org-1', 'Kambal', 'clothing', 'flagged')$q$) = 1);
+select pg_temp.check('coordinator can flag own org need',
+  pg_temp.rows_changed($q$insert into flags (need_id, reason) values ('need-new', 'Looks like a duplicate')$q$) = 1);
+select pg_temp.expect_error('coordinator cannot flag another org need',
+  $q$insert into flags (need_id, reason) values ('need-3', 'x')$q$, 'row-level security');
+select pg_temp.check('coordinator cannot resolve flags (0 rows)',
+  pg_temp.rows_changed($q$update flags set resolved = true$q$) = 0);
+reset role;
+reset request.jwt.claim.sub;
+set role anon;
+select pg_temp.check('public cannot see the flagged need', (select count(*) from needs where id = 'need-new') = 0);
+reset role;
+set role authenticated;
+set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000d';
+select pg_temp.check('moderator sees the flag', (select count(*) from flags where need_id = 'need-new') = 1);
+select pg_temp.check('moderator approves flagged need',
+  pg_temp.rows_changed($q$update needs set status = 'open' where id = 'need-new'$q$) = 1);
+select pg_temp.check('moderator resolves flags',
+  pg_temp.rows_changed($q$update flags set resolved = true where need_id = 'need-new'$q$) = 1);
+reset role;
+
 -- ===== Points function matches src/lib/points.js =====
 select pg_temp.check('points: 12 kg = 30', points_for_delivery('goods', 12, 'kg', false) = 30);
 select pg_temp.check('points: 25 sheets = 30', points_for_delivery('goods', 25, 'sheets', false) = 30);

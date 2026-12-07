@@ -144,6 +144,7 @@ export function buildSeed(now = new Date()) {
     needs: needRows,
     need_items: itemRows,
     pledges: pledgeRows,
+    flags: [],
     seededAt: now.toISOString(),
   };
 }
