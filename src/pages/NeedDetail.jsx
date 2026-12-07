@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, AlertTriangle, Building2 } from 'lucide-react';
-import { getNeed } from '../lib/api.js';
+import { getNeed, subscribeToChanges } from '../lib/api.js';
 import { WEIGHTS } from '../lib/urgency.js';
 import { formatDistance } from '../lib/distance.js';
 import { useRole } from '../lib/role.jsx';
@@ -27,6 +27,8 @@ export default function NeedDetail() {
   const load = useCallback(() => getNeed(id).then(setNeed), [id]);
   useEffect(() => {
     load();
+    // Live update: progress bars and score refresh when a pledge is confirmed elsewhere.
+    return subscribeToChanges(load);
   }, [load]);
 
   if (need === undefined) return <p className="p-4">Loading…</p>;
@@ -115,7 +117,15 @@ export default function NeedDetail() {
             />
           ))}
         </div>
-        {role !== 'helper' && (
+        {role === 'visitor' && (
+          <p className="mt-2 rounded bg-slate-50 p-2 text-sm text-slate-600">
+            <Link to="/login" className="text-teal-700 underline">
+              Sign in
+            </Link>{' '}
+            to pledge.
+          </p>
+        )}
+        {role !== 'helper' && role !== 'visitor' && (
           <p className="mt-2 rounded bg-slate-50 p-2 text-sm text-slate-600">
             You are viewing as <strong>{role}</strong>. Switch to Helper to pledge.{' '}
             {role === 'coordinator' && (

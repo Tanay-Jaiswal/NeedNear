@@ -19,13 +19,19 @@ function PledgeRow({ pledge, showPoints }) {
 }
 
 export default function Profile() {
-  const [profile, setProfile] = useState(null);
+  const [profile, setProfile] = useState(undefined);
 
   useEffect(() => {
     getProfile().then(setProfile);
   }, []);
 
-  if (!profile) return <p className="p-4">Loading…</p>;
+  if (profile === undefined) return <p className="p-4">Loading…</p>;
+  if (profile === null)
+    return (
+      <p className="p-4">
+        <Link to="/login" className="text-teal-700 underline">Sign in</Link> to see your profile.
+      </p>
+    );
 
   return (
     <div className="mx-auto max-w-2xl">

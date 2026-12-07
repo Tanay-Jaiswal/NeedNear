@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { MapContainer, TileLayer, CircleMarker, Tooltip } from 'react-leaflet';
 import NeedPin from '../components/NeedPin.jsx';
 import NeedCard from '../components/NeedCard.jsx';
-import { listNeeds, getCategories, getDemoLocation } from '../lib/api.js';
+import { listNeeds, getCategories, getDemoLocation, subscribeToChanges } from '../lib/api.js';
 
 const DISTANCE_OPTIONS = [
   { value: '', label: 'Any distance' },
@@ -25,7 +25,10 @@ export default function MapPage() {
   const me = getDemoLocation();
 
   useEffect(() => {
-    listNeeds({ category, maxKm: maxKm === '' ? null : Number(maxKm) }).then(setNeeds);
+    const load = () => listNeeds({ category, maxKm: maxKm === '' ? null : Number(maxKm) }).then(setNeeds);
+    load();
+    // Reload when data changes elsewhere (another window or another user).
+    return subscribeToChanges(load);
   }, [category, maxKm]);
 
   // Count how many pins each organisation already has, to offset overlapping pins.

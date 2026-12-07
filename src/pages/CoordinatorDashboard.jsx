@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Check, X } from 'lucide-react';
-import { listPendingPledges, listOrganizations, confirmPledge, rejectPledge } from '../lib/api.js';
+import { listPendingPledges, listOrganizations, confirmPledge, rejectPledge, USING_SUPABASE } from '../lib/api.js';
 import { useRole } from '../lib/role.jsx';
 import DemoBadge from '../components/DemoBadge.jsx';
 
@@ -75,7 +75,11 @@ export default function CoordinatorDashboard() {
             ))}
           </select>
         </div>
-        <DemoBadge>No login yet: any coordinator can act for any organisation in this demo</DemoBadge>
+        {USING_SUPABASE ? (
+          <DemoBadge>You only see pledges for organisations you coordinate (enforced by the database)</DemoBadge>
+        ) : (
+          <DemoBadge>Local demo: no login, any coordinator can act for any organisation</DemoBadge>
+        )}
       </div>
 
       {message && (
