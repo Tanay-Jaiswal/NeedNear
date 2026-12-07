@@ -9,8 +9,8 @@ A hyper-local "verified needs" web app: see real, specific needs of nearby organ
 Needs Node.js 20 or newer (`node -v` to check).
 
 ```bash
-git clone https://github.com/Tanay-Jaiswal/neednear.git
-cd neednear
+git clone https://github.com/Tanay-Jaiswal/NeedNear.git
+cd NeedNear
 npm install
 npm run dev        # open the URL it prints, usually http://localhost:5173
 npm test           # runs the Vitest unit tests
